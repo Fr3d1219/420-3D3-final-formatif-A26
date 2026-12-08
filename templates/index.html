@@ -16,9 +16,10 @@
         .stat .lab { color: #888; font-size: 0.8em; margin-top: 2px; }
         .noeud { padding: 7px 12px; margin: 3px 0; border-radius: 5px; background: #1a1a1a; }
         .noeud-0 { border-left: 3px solid #1db954; }
-        .noeud-1 { border-left: 3px solid #17a349; margin-left: 20px; }
-        .noeud-2 { border-left: 3px solid #0f7a35; margin-left: 40px; }
-        .noeud-3 { border-left: 3px solid #444; margin-left: 60px; background: #111; }
+        .noeud-1 { border-left: 3px solid #17a349; }
+        .noeud-2 { border-left: 3px solid #0f7a35; }
+        .noeud-3 { border-left: 3px solid #444; background: #111; }
+        .enfants { margin-left: 20px; }
         .noeud-label { font-weight: bold; font-size: 0.95em; }
         .noeud-meta  { color: #888; font-size: 0.8em; margin-top: 2px; }
         .dur { color: #1db954; }
@@ -46,16 +47,20 @@
     <h2>Contenu</h2>
 
     {% macro afficher(noeud) %}
-        <div class="noeud noeud-{{ noeud.niveau }}">
+        <div class="noeud noeud-{{ [noeud.niveau, 3] | min }}">
             <div class="noeud-label">{{ noeud.icone }} {{ noeud.nom }}</div>
             <div class="noeud-meta">
                 <span class="dur">{{ noeud.duree }}</span>
                 &nbsp;·&nbsp; {{ noeud.pistes }} piste{{ 's' if noeud.pistes != 1 }}
             </div>
         </div>
-        {% for enfant in noeud.enfants %}
-            {{ afficher(enfant) }}
-        {% endfor %}
+        {% if noeud.enfants %}
+        <div class="enfants">
+            {% for enfant in noeud.enfants %}
+                {{ afficher(enfant) }}
+            {% endfor %}
+        </div>
+        {% endif %}
     {% endmacro %}
 
     {{ afficher(arbre) }}
