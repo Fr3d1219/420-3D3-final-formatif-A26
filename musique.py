@@ -28,7 +28,7 @@ class ComposantAudio(ABC):
 
 
 # ============================================================
-# COMPOSITE — feuille (Leaf)
+# CHANSON — feuille (Leaf)
 # ============================================================
 
 class Chanson(ComposantAudio):
