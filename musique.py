@@ -1,13 +1,19 @@
 # ============================================================
-# musique.py
+# musique.py — CORRIGÉ FORMATIF
 # Système de gestion de musique — SoundBox
 # ============================================================
-# Ce code a été écrit rapidement. Il fonctionne, mais il est
-# difficile à maintenir et à étendre.
-# Votre travail : le réusiner en appliquant les patrons appris.
+# Patrons : COMPOSITE + FABRIQUE
 # ============================================================
 from abc import ABC, abstractmethod
+
+
+# ============================================================
+# COMPOSITE — interface commune (Component)
+# ============================================================
+
 class ComposantAudio(ABC):
+    """Interface commune à tous les éléments du système musical."""
+
     @abstractmethod
     def duree_totale(self) -> float:
         pass
@@ -19,8 +25,10 @@ class ComposantAudio(ABC):
     @abstractmethod
     def afficher(self, indent: int = 0) -> None:
         pass
+
+
 # ============================================================
-# Chanson
+# COMPOSITE — feuille (Leaf)
 # ============================================================
 
 class Chanson(ComposantAudio):
@@ -49,24 +57,24 @@ class Chanson(ComposantAudio):
         print(f"{prefix}🎵 {self._titre} — {self._artiste}  ({mins}:{secs:02d})")
 
 
+# ============================================================
+# COMPOSITE — classe de base des composites (Composite)
+# ============================================================
+
 class Composite(ComposantAudio):
+    """Factorise _enfants, ajouter() et la délégation aux enfants."""
+
     def __init__(self):
-        self._enfants = []
+        self._enfants: list[ComposantAudio] = []
 
     def ajouter(self, composant: ComposantAudio) -> None:
         self._enfants.append(composant)
 
     def duree_totale(self) -> float:
-        total = 0.0
-        for e in self._enfants:
-            total += e.duree_totale()
-        return total
+        return sum(e.duree_totale() for e in self._enfants)
 
     def nombre_pistes(self) -> int:
-        count = 0
-        for e in self._enfants:
-            count += e.nombre_pistes()
-        return count
+        return sum(e.nombre_pistes() for e in self._enfants)
 
     def afficher(self, indent: int = 0) -> None:
         prefix = "  " * indent
@@ -74,8 +82,10 @@ class Composite(ComposantAudio):
         print(f"{prefix}📋 {self.__class__.__name__}  ({mins}:{secs:02d} / {self.nombre_pistes()} pistes)")
         for e in self._enfants:
             e.afficher(indent + 1)
+
+
 # ============================================================
-# Album
+# COMPOSITE — composites concrets
 # ============================================================
 
 class Album(Composite):
@@ -100,19 +110,43 @@ class Album(Composite):
             e.afficher(indent + 1)
 
 
-
-# ============================================================
-# Playlist
-# ============================================================
 class Playlist(Composite):
     def __init__(self, nom: str):
         super().__init__()
-        self._nom      = nom
-
+        self._nom = nom
 
     @property
     def nom(self) -> str:
         return self._nom
+
+    def afficher(self, indent: int = 0) -> None:
+        prefix = "  " * indent
+        mins, secs = divmod(int(self.duree_totale()), 60)
+        print(f"{prefix}📋 Playlist : {self._nom}  ({mins}:{secs:02d} / {self.nombre_pistes()} pistes)")
+        for e in self._enfants:
+            e.afficher(indent + 1)
+
+
+# ============================================================
+# FABRIQUE
+# ============================================================
+
+def creer_composant(type_composant: str, donnees: dict) -> ComposantAudio:
+    """Crée et retourne le bon ComposantAudio selon le type demandé.
+
+    Types acceptés et clés attendues dans `donnees` :
+        "chanson"  → "nom", "artiste", "duree"
+        "album"    → "nom", "artiste"
+        "playlist" → "nom"
+    Lève ValueError si le type est inconnu.
+    """
+    if type_composant == "chanson":
+        return Chanson(donnees["nom"], donnees["artiste"], donnees["duree"])
+    elif type_composant == "album":
+        return Album(donnees["nom"], donnees["artiste"])
+    elif type_composant == "playlist":
+        return Playlist(donnees["nom"])
+    raise ValueError(f"Type de composant inconnu : {type_composant!r}")
 
 
 # ============================================================
@@ -120,34 +154,30 @@ class Playlist(Composite):
 # ============================================================
 
 if __name__ == "__main__":
-    # Chansons
-    s1 = Chanson("Bohemian Rhapsody", "Queen",   354.0)
-    s2 = Chanson("We Will Rock You",  "Queen",   122.0)
-    s3 = Chanson("Thriller",          "Jackson", 358.0)
-    s4 = Chanson("Billie Jean",       "Jackson", 294.0)
-    s5 = Chanson("Hotel California",  "Eagles",  391.0)
+    s1 = creer_composant("chanson", {"nom": "Bohemian Rhapsody", "artiste": "Queen",   "duree": 354.0})
+    s2 = creer_composant("chanson", {"nom": "We Will Rock You",  "artiste": "Queen",   "duree": 122.0})
+    s3 = creer_composant("chanson", {"nom": "Thriller",          "artiste": "Jackson", "duree": 358.0})
+    s4 = creer_composant("chanson", {"nom": "Billie Jean",       "artiste": "Jackson", "duree": 294.0})
+    s5 = creer_composant("chanson", {"nom": "Hotel California",  "artiste": "Eagles",  "duree": 391.0})
 
-    # Album
-    album_queen = Album("Greatest Hits", "Queen")
+    album_queen = creer_composant("album", {"nom": "Greatest Hits", "artiste": "Queen"})
     album_queen.ajouter(s1)
     album_queen.ajouter(s2)
 
-    album_jackson = Album("Thriller", "Michael Jackson")
+    album_jackson = creer_composant("album", {"nom": "Thriller", "artiste": "Michael Jackson"})
     album_jackson.ajouter(s3)
     album_jackson.ajouter(s4)
 
-    # Playlist simple
-    ma_playlist = Playlist("Soirée Classic Rock")
+    ma_playlist = creer_composant("playlist", {"nom": "Soirée Classic Rock"})
     ma_playlist.ajouter(album_queen)
     ma_playlist.ajouter(album_jackson)
     ma_playlist.ajouter(s5)
 
-    # Playlist imbriquée (1 niveau — fonctionne mais c'est fragile)
-    mega_playlist = Playlist("Méga soirée")
+    # Playlist imbriquée (n'importe quelle profondeur)
+    mega_playlist = creer_composant("playlist", {"nom": "Méga soirée"})
     mega_playlist.ajouter(ma_playlist)
     mega_playlist.ajouter(s5)
 
-    # Affichage
     mega_playlist.afficher()
     print()
     print(f"Durée totale : {mega_playlist.duree_totale():.0f} s")
